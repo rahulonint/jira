@@ -1,8 +1,11 @@
 package com.rahul.jira.service;
 
+import com.rahul.jira.entity.Issue;
 import com.rahul.jira.entity.Project;
 import com.rahul.jira.entity.Sprint;
+import com.rahul.jira.entity.enums.IssueStatus;
 import com.rahul.jira.entity.enums.SprintStatus;
+import com.rahul.jira.repository.IssueRepository;
 import com.rahul.jira.repository.ProjectRepository;
 import com.rahul.jira.repository.SprintRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +23,9 @@ public class SprintService {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private IssueRepository issueRepository;
 
     /**
      * 1. Create a Sprint
@@ -67,8 +73,23 @@ public class SprintService {
         Sprint sprint = sprintRepository.findById(sprintId)
                 .orElseThrow(() -> new RuntimeException("Sprint not found"));
 
+        // 1. Find unfinished issues (Assuming you have a list in the entity)
+        // Note: This relies on the 'issues' list being fetched.
+        // If it's Lazy loaded, ensure you are in a Transaction or fetch it explicitly.
+        List<Issue> issues = sprint.getIssues();
+
+        for (Issue issue : issues) {
+            // Check if issue is NOT DONE
+            if (issue.getStatus() != IssueStatus.DONE) {
+                // Move to Backlog
+                issue.setSprint(null);
+                issueRepository.save(issue);
+            }
+        }
+
+        // 2. Mark Sprint as Completed
         sprint.setStatus(SprintStatus.COMPLETED);
-        // sprint.setCompletedDate(LocalDateTime.now()); // Optional if you add this field
+        sprint.setEndDate(LocalDateTime.now());
 
         return sprintRepository.save(sprint);
     }

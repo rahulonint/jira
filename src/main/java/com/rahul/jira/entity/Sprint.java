@@ -1,5 +1,6 @@
 package com.rahul.jira.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties; // Import this
 import com.rahul.jira.entity.enums.SprintStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -22,15 +23,19 @@ public class Sprint {
     private String name;
 
     @Enumerated(EnumType.STRING)
-    private SprintStatus status= SprintStatus.PLANNED; // e.g., "ACTIVE", "COMPLETED"
+    private SprintStatus status = SprintStatus.PLANNED;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_id", nullable = false)
+    @ToString.Exclude // Prevent Lombok infinite loop
+    @JsonIgnoreProperties({"sprints", "issues"}) // Stop Recursion: Don't show the project's other sprints/issues
     private Project project;
 
     @OneToMany(mappedBy = "sprint")
+    @ToString.Exclude // Prevent Lombok infinite loop
+    @JsonIgnoreProperties({"sprint", "project"}) // CRITICAL FIX: Inside these issues, hide the 'sprint' and 'project' fields
     private List<Issue> issues;
 
-    private LocalDateTime startDate; // e.g., "Monday 9 AM"
-    private LocalDateTime endDate;   // e.g., "Next Friday 5 PM"
+    private LocalDateTime startDate;
+    private LocalDateTime endDate;
 }
